@@ -1,0 +1,20 @@
+{
+  // ============================================================
+  // ACL headscale — tailnet 766c70
+  // Tous les nœuds membres (user vlp) peuvent communiquer entre
+  // eux sur tous les ports. Toute autre source est refusée
+  // (règle par défaut deny de headscale quand une policy existe).
+  // ============================================================
+  "acls": [
+    {
+      "action": "accept",
+      "src":    ["autogroup:member"],
+      "dst":    ["autogroup:member:*"]
+    }
+  ]
+
+  // Exemple — SSH uniquement depuis les laptops vers les serveurs tagués :
+  // "ssh": [
+  //   { "action": "accept", "src": ["autogroup:member"], "dst": ["tag:server"], "users": ["autogroup:nonroot"] }
+  // ]
+}
