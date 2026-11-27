@@ -1,0 +1,6 @@
+[Unit]
+Description=Snapshot hebdomadaire de remoteLaptop (rétention 5)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/snapshot-remoteLaptop.sh

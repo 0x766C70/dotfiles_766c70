@@ -107,8 +107,9 @@ systemctl is-active nftables fail2ban headscale
 |---|---|---|
 | 80, 443 | Caddy (headscale, vhosts) | public, légitime |
 | 1337 | sshd host (clés uniquement) | rate-limit 6/min + fail2ban (nftables) |
-| 1338 | DNAT → sshd laptop (192.168.101.30):1337 | rate-limit 6/min |
 | 1339 | DNAT → sshd remoteLaptop (192.168.101.32):1337 — `ssh 766c70.com -p 1339` | rate-limit 6/min |
+
+> ~~laptop~~ (STOPPED) : DNAT 1338 et règles forward .30 retirés de `nftables.conf`.
 
 - 8443/9091 : accessibles uniquement depuis `incusbr1`
 - headscale 8080 / metrics 9090 / gRPC 50443 : 127.0.0.1 uniquement
@@ -158,6 +159,9 @@ systemctl is-active nftables fail2ban headscale
   `pass admin/im/irc/geeknode/vlp`) + **matrix.fdn.fr** via weechat-matrix
   (`pass admin/im/matrix.fdn.fr/vlp`, autoconnect on). Note : module python `nio` installé
   via pip --user (wheel PyPI/deb incomplète), plugin lié dans `~/.weechat/python/autoload/`.
+- **Snapshots hebdo** : `snapshot-remoteLaptop.sh` + timer `snapshot-remoteLaptop.timer`
+  (dim. 03:00, `Persistent`) sur le host → snapshot `hebdo-YYYYMMDD-HHMMSS`, **rétention 5 max**,
+  `vanilla` toujours protégé. Test : `sudo systemctl start snapshot-remoteLaptop.service`
 - **Sécurité container** (audit fait) : sshd 1337 clés seules (AllowUsers vlp, no root, no password) ;
   pare-feu interne nftables (`/etc/nftables.conf`, service actif) : ttyd 7681 accepté **uniquement**
   depuis le host 192.168.101.1 (Caddy+basicauth), ssh 1337 ouvert (DNAT public host:1339 + tailnet),
