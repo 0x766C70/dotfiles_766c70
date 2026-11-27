@@ -108,15 +108,58 @@ systemctl is-active nftables fail2ban headscale
 | 80, 443 | Caddy (headscale, vhosts) | public, légitime |
 | 1337 | sshd host (clés uniquement) | rate-limit 6/min + fail2ban (nftables) |
 | 1338 | DNAT → sshd laptop (192.168.101.30):1337 | rate-limit 6/min |
-| 1339 | DNAT → sshd nixLaptop (192.168.101.32):1337 — `ssh 766c70.com -p 1339` | rate-limit 6/min |
+| 1339 | DNAT → sshd remoteLaptop (192.168.101.32):1337 — `ssh 766c70.com -p 1339` | rate-limit 6/min |
 
 - 8443/9091 : accessibles uniquement depuis `incusbr1`
 - headscale 8080 / metrics 9090 / gRPC 50443 : 127.0.0.1 uniquement
 - DERP embarqué désactivé (les clients utilisent le DERP public Tailscale en relais)
 - Logs des drops : `sudo dmesg -w | grep NFT_`
 
-## Container nixLaptop (192.168.101.32, statique)
+## Container remoteLaptop (192.168.101.32, statique) — espace de travail remote
 
-- IP fixée à `192.168.101.32` (réservation dnsmasq + `useDHCP = false` dans sa config NixOS)
-- sshd sur le port **1337** (`services.openssh.ports = [ 1337 ]`, socket `sshd.socket` activé → persistant au boot)
-- exposé en `ssh 766c70.com -p 1339` via DNAT (voir `nftables.conf`)
+- Base **Debian bookworm** (image locale, aucun build) — pas de NixOS, donc pas de rebuild lourd
+- IP statique `192.168.101.32` (réservation dnsmasq via `ipv4.address`)
+- sshd sur **1337** (clés uniquement, `AllowUsers vlp`), exposé via `ssh 766c70.com -p 1339`
+- Paquets : gpg, git, **vibe** (`uv tool install mistral-vibe --python 3.14`, v3.1.5), ttyd 1.7.7
+- **ttyd** sur le port 7681 (service systemd `ttyd.service`)
+- exposé en **https://tty.766c70.com** via Caddy (basic auth, même hash que laptop/notebooks)
+  → bloc vhost dans `caddy/tty.766c70.com.conf`, à ajouter à `/etc/caddy/Caddyfile` :
+  `sudo tee -a /etc/caddy/Caddyfile < caddy/tty.766c70.com.conf` (sans les commentaires)
+  puis `sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy`
+- accès alternatif par tunnel SSH : `ssh -p 1339 vlp@766c70.com -L 7681:localhost:7681`
+- **Snapshot `vanilla`** = conf de base → rollback : `incus restore remoteLaptop vanilla`
+- **Tailscale** connecté au headscale du host (`https://hs.766c70.com`) :
+  node `remotelaptop` (user vlp), MagicDNS actif (`*.vlpnet.hs.766c70.com`)
+  → rejoindre un nouveau container : `headscale preauthkeys create -u 1 --reusable false --expiration 1h`
+  puis `tailscale up --login-server=https://hs.766c70.com --authkey=<clé>`
+- **Hub SSH** : clé privée `id_ed25519` copiée depuis l'ancien container `laptop` →
+  dans `/home/vlp/.ssh/`. Alias dans `~/.bashrc` (port 1337 partout) :
+  `srv` → host 766c70 (192.168.101.1) · `azul` → 100.64.0.13 · `maison` → 100.64.0.14
+- **passwordstore** (`pass`) : store cloné dans `~/.password-store` depuis
+  `git@git.fdn.fr:vlp/passwordstore.git`, clé GPG privée `AB8B02134A7467D2` importée
+  (exportée de l'ancien laptop). `GIT_SSH_COMMAND="ssh -4"` dans le bashrc (git.fdn.fr
+  ne répond qu'en IPv6 depuis le container). Testé : `pass ls` + déchiffrement OK.
+- **msmtp** : conf copiée de l'ancien laptop (`~/.msmtprc`, Infomaniak:587 STARTTLS,
+  mot de passe via `pass 766c70.com/laptop/vlp@fdn.fr`), logfile adapté
+  (`~/.msmtp.log`). Testé : envoi à vlp@fdn.fr → `250 queued` ✅
+- **Mail mbsync + neomutt** : `~/.mbsyncrc` (isync 1.4.4, Infomaniak IMAP, PassCmd via pass,
+  Maildir `~/.mail/vlp`), `~/.config/neomutt/neomuttrc` (+ `~/.muttrc` → lien),
+  `~/.mailcap`, khard, signature. Paquets : isync neomutt aspell-fr urlview khard w3m neovim.
+  Ajusts : `TLSVersions` supprimé (non reconnu par isync 1.4.4), `pgp_sign_as` → clé importée
+  `AB8B02134A7467D2`. Sync testée : ~21 000 mails. `mbsync -a` pour sync, `neomutt` pour lire.
+- **Sync contacts/événements** : vdirsyncer (CardDAV/CalDAV sur `dav.766c70.com` = radicale maison,
+  mot de passe via `pass .../radicale/vlp`) → `~/.contacts/mycontacts` (201 vcf) et
+  `~/.calendar/mycalendar` (907 ics). khard (recherche contacts dans neomutt via
+  `query_command`, Tab en compose) + khal (`~/.config/khal/config`).
+- **Timers systemd** (user vlp) : `mbsync.timer` toutes les 10 min, `vdirsync.timer` horaire
+  (`systemctl list-timers` pour vérifier)
+- **weechat** (service `weechat.service` → tmux, user vlp) : attacher via ttyd/ssh avec
+  `tmux attach -t weechat`. IRC geeknode (SSL 6697, salons #fdn + #fdn-adminsys, credentials
+  `pass admin/im/irc/geeknode/vlp`) + **matrix.fdn.fr** via weechat-matrix
+  (`pass admin/im/matrix.fdn.fr/vlp`, autoconnect on). Note : module python `nio` installé
+  via pip --user (wheel PyPI/deb incomplète), plugin lié dans `~/.weechat/python/autoload/`.
+- **Sécurité container** (audit fait) : sshd 1337 clés seules (AllowUsers vlp, no root, no password) ;
+  pare-feu interne nftables (`/etc/nftables.conf`, service actif) : ttyd 7681 accepté **uniquement**
+  depuis le host 192.168.101.1 (Caddy+basicauth), ssh 1337 ouvert (DNAT public host:1339 + tailnet),
+  WireGuard UDP 41641, le reste drop+log. `~/.password-store` en 700. Internet: host n'expose que
+  80/443/1337/1338/1339 (1339 rate-limité).
