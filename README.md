@@ -107,9 +107,16 @@ systemctl is-active nftables fail2ban headscale
 |---|---|---|
 | 80, 443 | Caddy (headscale, vhosts) | public, légitime |
 | 1337 | sshd host (clés uniquement) | rate-limit 6/min + fail2ban (nftables) |
-| 1338 | DNAT → sshd laptop:1337 | rate-limit 6/min |
+| 1338 | DNAT → sshd laptop (192.168.101.30):1337 | rate-limit 6/min |
+| 1339 | DNAT → sshd nixLaptop (192.168.101.32):1337 — `ssh 766c70.com -p 1339` | rate-limit 6/min |
 
 - 8443/9091 : accessibles uniquement depuis `incusbr1`
 - headscale 8080 / metrics 9090 / gRPC 50443 : 127.0.0.1 uniquement
 - DERP embarqué désactivé (les clients utilisent le DERP public Tailscale en relais)
 - Logs des drops : `sudo dmesg -w | grep NFT_`
+
+## Container nixLaptop (192.168.101.32, statique)
+
+- IP fixée à `192.168.101.32` (réservation dnsmasq + `useDHCP = false` dans sa config NixOS)
+- sshd sur le port **1337** (`services.openssh.ports = [ 1337 ]`, socket `sshd.socket` activé → persistant au boot)
+- exposé en `ssh 766c70.com -p 1339` via DNAT (voir `nftables.conf`)
