@@ -106,7 +106,7 @@ systemctl is-active nftables fail2ban headscale
 | Port | Service | Protection |
 |---|---|---|
 | 80, 443 | Caddy (headscale, vhosts) | public, légitime |
-| 1337 | sshd host (clés uniquement) | rate-limit 6/min + fail2ban (nftables) |
+| 1337 | sshd host (clés uniquement) | **bridge Incus uniquement** — aucun accès externe (drop) |
 | 1339 | DNAT → sshd remoteLaptop (192.168.101.32):1337 — `ssh 766c70.com -p 1339` | rate-limit 6/min |
 
 > ~~laptop~~ (STOPPED) : DNAT 1338 et règles forward .30 retirés de `nftables.conf`.
