@@ -105,9 +105,32 @@ systemctl is-active nftables fail2ban headscale
 
 | Port | Service | Protection |
 |---|---|---|
-| 80, 443 | Caddy (headscale, vhosts) | public, légitime |
+| 80, 443 | DNAT → container `proxy-766c70` (Caddy) | public, légitime |
 | 1337 | sshd host (clés uniquement) | **bridge Incus uniquement** — aucun accès externe (drop) |
 | 1339 | ~~FERMÉ~~ — l'ancien DNAT vers remoteLaptop a été retiré | — |
+
+## Container proxy-766c70 (192.168.101.40, statique) — reverse proxy edge
+
+- **Rôle** : point d'entrée unique 80/443 public. Le host DNAT 80/443 → `192.168.101.40`
+  (`nftables.conf` : `prerouting` DNAT + `forward` accept ens3→incusbr1). L'ancien Caddy
+  du host est arrêté (rollback : retirer le DNAT + `sudo systemctl start caddy`).
+- Base **Debian bookworm** (image locale), IP statique `192.168.101.40`
+- **Caddy 2.6.2** (deb Debian) — Caddyfile : `caddy/proxy-766c70.Caddyfile`
+  poussé dans le container : `incus file push caddy/proxy-766c70.Caddyfile proxy-766c70/etc/caddy/Caddyfile`
+  puis `incus exec proxy-766c70 -- bash -c 'chown root:caddy /etc/caddy/Caddyfile && chmod 640 /etc/caddy/Caddyfile && systemctl restart caddy'`
+  (le push copia proprietaire/mode de la source → `caddy` ne peut plus lire le fichier sinon)
+- **Vhosts** :
+  - `pass.766c70.com` → `http://100.64.0.14:8222` (vaultwarden sur **maison**, via tailnet)
+    — fallback azul (100.64.0.13:8222) à ajouter en 2e upstream quand le backup sera en place
+  - `hs.766c70.com` → `http://192.168.101.1:8080` (headscale du host)
+  - `tty.766c70.com` → `http://192.168.101.32:7681` (ttyd remoteLaptop, basicauth même hash)
+- **Tailscale** : joint au tailnet (100.64.0.5) via `headscale preauthkeys create -u 1 --reusable false --expiration 1h`
+  puis `incus exec proxy-766c70 -- tailscale up --login-server=https://hs.766c70.com --authkey=<clé>`
+  (dépôt apt tailscale copié depuis remoteLaptop). `net.ipv4.ip_forward=1` dans `/etc/sysctl.d/99-tailscale.conf`.
+- **Pare-feu interne** `proxy-766c70/nftables.conf` → `/etc/nftables.conf` du container :
+  input drop par défaut, accept lo/established/icmp/**tcp 80,443**/udp 41641 (WireGuard)/`tailscale0`/DHCP gateway
+- Certificats Let's Encrypt (HTTP-01) émis par le Caddy du container une fois le DNAT actif.
+- Test : `incus exec remoteLaptop -- curl -sI https://pass.766c70.com/` → 200
 
 > ~~laptop~~ (STOPPED) : DNAT 1338 et règles forward .30 retirés de `nftables.conf`.
 
