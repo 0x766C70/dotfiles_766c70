@@ -135,7 +135,8 @@ systemctl is-active nftables fail2ban headscale
 > ~~laptop~~ (STOPPED) : DNAT 1338 et règles forward .30 retirés de `nftables.conf`.
 
 - 8443/9091 : accessibles uniquement depuis `incusbr1`
-- headscale 8080 / metrics 9090 / gRPC 50443 : 127.0.0.1 uniquement
+- headscale 8080 : `192.168.101.1:8080` uniquement (requis par proxy-766c70 ;
+  exposé uniquement depuis `incusbr1` via nftables) / metrics 9090 / gRPC 50443 : 127.0.0.1 uniquement
 - DERP embarqué désactivé (les clients utilisent le DERP public Tailscale en relais)
 - Logs des drops : `sudo dmesg -w | grep NFT_`
 
