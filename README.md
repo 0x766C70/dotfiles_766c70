@@ -113,7 +113,9 @@ systemctl is-active nftables fail2ban headscale
 
 - **Rôle** : point d'entrée unique 80/443 public. Le host DNAT 80/443 → `192.168.101.40`
   (`nftables.conf` : `prerouting` DNAT + `forward` accept ens3→incusbr1). L'ancien Caddy
-  du host est arrêté (rollback : retirer le DNAT + `sudo systemctl start caddy`).
+  du host est **supprimé** (`apt remove caddy`, `/etc/caddy/Caddyfile` conservé).
+  Rollback : retirer le DNAT de `nftables.conf` + `sudo systemctl reload nftables`,
+  puis `sudo apt-get install caddy && sudo systemctl unmask caddy && sudo systemctl enable --now caddy`.
 - Base **Debian bookworm** (image locale), IP statique `192.168.101.40`
 - **Caddy 2.6.2** (deb Debian) — Caddyfile : `caddy/proxy-766c70.Caddyfile`
   poussé dans le container : `incus file push caddy/proxy-766c70.Caddyfile proxy-766c70/etc/caddy/Caddyfile`
