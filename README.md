@@ -131,8 +131,9 @@ systemctl is-active nftables fail2ban headscale
   - `tty.766c70.com` → `http://192.168.101.32:7681` (ttyd remoteLaptop, basicauth même hash)
 - **Watchdog mail** : `pass-watchdog.timer` (1 min) → `pass-watchdog.sh` sonde
   maison:8222/alive ; sur changement d'état (dégradé azul / restauré / tout down), envoie un
-  mail via **msmtp** (`/root/.msmtprc` 600, mdp depuis `pass 766c70.com/laptop/vlp@fdn.fr`
-  sur remoteLaptop — NE PAS commiter ce fichier). Fichiers : `proxy-766c70/pass-watchdog.{sh,service,timer}`
+  mail **depuis monitoring@766c70.com** via msmtp (`/root/.msmtprc` 600 dans le container,
+  compte Infomaniak `monitoring@766c70.com`, mdp depuis `pass 766c70.com/mails/maison/monitoring@766c70.com`
+  sur remoteLaptop — NE PAS commiter). Testé : 250 EX_OK. Fichiers : `proxy-766c70/pass-watchdog.{sh,service,timer}`
 - **Tailscale** : joint au tailnet (100.64.0.5) via `headscale preauthkeys create -u 1 --reusable false --expiration 1h`
   puis `incus exec proxy-766c70 -- tailscale up --login-server=https://hs.766c70.com --authkey=<clé>`
   (dépôt apt tailscale copié depuis remoteLaptop). `net.ipv4.ip_forward=1` dans `/etc/sysctl.d/99-tailscale.conf`.
