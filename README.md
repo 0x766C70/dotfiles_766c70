@@ -124,6 +124,9 @@ systemctl is-active nftables fail2ban headscale
 - **Vhosts** :
   - `pass.766c70.com` → vaultwarden **maison** `http://100.64.0.14:8222` avec **fallback auto
     sur azul** `http://100.64.0.13:8222` (`lb_policy first` + health checks `/alive` toutes les 5s)
+  - `dav.766c70.com` → radicale **maison** `http://100.64.0.14:5232` avec **fallback auto
+    sur azul** `http://100.64.0.13:5232` (même pattern que pass : `lb_policy first`,
+    health checks sur `/.web/` toutes les 5s — la racine renvoie 302, /.web/ renvoie 200)
   - `hs.766c70.com` → `http://192.168.101.1:8080` (headscale du host)
   - `tty.766c70.com` → `http://192.168.101.32:7681` (ttyd remoteLaptop, basicauth même hash)
 - **Watchdog mail** : `pass-watchdog.timer` (1 min) → `pass-watchdog.sh` sonde
