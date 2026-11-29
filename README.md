@@ -131,6 +131,10 @@ systemctl is-active nftables fail2ban headscale
   input drop par défaut, accept lo/established/icmp/**tcp 80,443**/udp 41641 (WireGuard)/`tailscale0`/DHCP gateway
 - Certificats Let's Encrypt (HTTP-01) émis par le Caddy du container une fois le DNAT actif.
 - Test : `incus exec remoteLaptop -- curl -sI https://pass.766c70.com/` → 200
+- **Piège** : depuis les containers du host, `hs.766c70.com` (IP publique = host local) est
+  mort une fois le Caddy host arrêté → les nœuds tailscale passent « offline ». Fix : dans le
+  `/etc/hosts` de chaque container nœud tailscale (gateway-766c70, remoteLaptop, proxy-766c70) :
+  `192.168.101.40 hs.766c70.com` (le Caddy du proxy sert le vhost hs) + `systemctl restart tailscaled`
 
 > ~~laptop~~ (STOPPED) : DNAT 1338 et règles forward .30 retirés de `nftables.conf`.
 
