@@ -1,0 +1,9 @@
+[Unit]
+Description=Teste pass.766c70.com toutes les minutes (watchdog mail)
+
+[Timer]
+OnCalendar=*:*:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

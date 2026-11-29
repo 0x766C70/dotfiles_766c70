@@ -1,0 +1,6 @@
+[Unit]
+Description=Watchdog pass.766c70.com (mail si basculement maison/azul)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/pass-watchdog.sh

@@ -122,10 +122,14 @@ systemctl is-active nftables fail2ban headscale
   puis `incus exec proxy-766c70 -- bash -c 'chown root:caddy /etc/caddy/Caddyfile && chmod 640 /etc/caddy/Caddyfile && systemctl restart caddy'`
   (le push copia proprietaire/mode de la source → `caddy` ne peut plus lire le fichier sinon)
 - **Vhosts** :
-  - `pass.766c70.com` → `http://100.64.0.14:8222` (vaultwarden sur **maison**, via tailnet)
-    — fallback azul (100.64.0.13:8222) à ajouter en 2e upstream quand le backup sera en place
+  - `pass.766c70.com` → vaultwarden **maison** `http://100.64.0.14:8222` avec **fallback auto
+    sur azul** `http://100.64.0.13:8222` (`lb_policy first` + health checks `/alive` toutes les 5s)
   - `hs.766c70.com` → `http://192.168.101.1:8080` (headscale du host)
   - `tty.766c70.com` → `http://192.168.101.32:7681` (ttyd remoteLaptop, basicauth même hash)
+- **Watchdog mail** : `pass-watchdog.timer` (1 min) → `pass-watchdog.sh` sonde
+  maison:8222/alive ; sur changement d'état (dégradé azul / restauré / tout down), envoie un
+  mail via **msmtp** (`/root/.msmtprc` 600, mdp depuis `pass 766c70.com/laptop/vlp@fdn.fr`
+  sur remoteLaptop — NE PAS commiter ce fichier). Fichiers : `proxy-766c70/pass-watchdog.{sh,service,timer}`
 - **Tailscale** : joint au tailnet (100.64.0.5) via `headscale preauthkeys create -u 1 --reusable false --expiration 1h`
   puis `incus exec proxy-766c70 -- tailscale up --login-server=https://hs.766c70.com --authkey=<clé>`
   (dépôt apt tailscale copié depuis remoteLaptop). `net.ipv4.ip_forward=1` dans `/etc/sysctl.d/99-tailscale.conf`.
