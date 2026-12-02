@@ -1,0 +1,9 @@
+[Unit]
+Description=Mise à jour hebdomadaire des IP autorisées (géoblocking 443)
+
+[Timer]
+OnCalendar=Mon 04:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

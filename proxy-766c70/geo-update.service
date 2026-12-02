@@ -1,0 +1,7 @@
+[Unit]
+Description=Mise à jour du set nftables geo_allowed (FR+CH+ES)
+After=nftables.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/geo-update.sh

@@ -138,7 +138,11 @@ systemctl is-active nftables fail2ban headscale
   puis `incus exec proxy-766c70 -- tailscale up --login-server=https://hs.766c70.com --authkey=<clé>`
   (dépôt apt tailscale copié depuis remoteLaptop). `net.ipv4.ip_forward=1` dans `/etc/sysctl.d/99-tailscale.conf`.
 - **Pare-feu interne** `proxy-766c70/nftables.conf` → `/etc/nftables.conf` du container :
-  input drop par défaut, accept lo/established/icmp/**tcp 80,443**/udp 41641 (WireGuard)/`tailscale0`/DHCP gateway
+  input drop par défaut, accept lo/established/icmp/**tcp 80** (ouvert à tous : HTTP-01 Let's Encrypt)/
+  **tcp 443 uniquement depuis le set `geo_allowed`** (géoblocking)/udp 41641 (WireGuard)/`tailscale0`/DHCP gateway
+- **Géoblocking 443** : pays autorisés **FR + CH + ES** — set nftables `geo_allowed` rempli par
+  `geo-update.sh` (ipdeny.com, ~11 600 CIDR) via `geo-update.timer` (hebdo, lundi 04:00) et
+  `geo-update.service` (après chaque reload nftables). Fichiers : `proxy-766c70/geo-update.{sh,service,timer}`
 - Certificats Let's Encrypt (HTTP-01) émis par le Caddy du container une fois le DNAT actif.
 - Test : `incus exec remoteLaptop -- curl -sI https://pass.766c70.com/` → 200
 - **Piège** : depuis les containers du host, `hs.766c70.com` (IP publique = host local) est
