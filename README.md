@@ -117,10 +117,13 @@ systemctl is-active nftables fail2ban headscale
   Rollback : retirer le DNAT de `nftables.conf` + `sudo systemctl reload nftables`,
   puis `sudo apt-get install caddy && sudo systemctl unmask caddy && sudo systemctl enable --now caddy`.
 - Base **Debian bookworm** (image locale), IP statique `192.168.101.40`
-- **Caddy 2.6.2** (deb Debian) — Caddyfile : `caddy/proxy-766c70.Caddyfile`
-  poussé dans le container : `incus file push caddy/proxy-766c70.Caddyfile proxy-766c70/etc/caddy/Caddyfile`
-  puis `incus exec proxy-766c70 -- bash -c 'chown root:caddy /etc/caddy/Caddyfile && chmod 640 /etc/caddy/Caddyfile && systemctl restart caddy'`
-  (le push copia proprietaire/mode de la source → `caddy` ne peut plus lire le fichier sinon)
+- **Caddy 2.6.2** (deb Debian) — Caddyfile **chiffré avec age** : `caddy/proxy-766c70.Caddyfile.age`
+  (le clair n'est PAS dans le dépôt — il contient le hash bcrypt basicauth).
+  Clé privée age sur le host : `/root/.age-key` (600) ; clair : `/root/secrets/proxy-766c70.Caddyfile` (600).
+  Déploiement (root sur le host) : `sudo ~/dotfiles_766c70/proxy-766c70/deploy-caddy.sh`
+  (age -d → incus file push → chown root:caddy 640 → validate → reload).
+  Le mot de passe basicauth `vlp` est dans le pass : `pass 766c70.com/caddy/vlp` (sur remoteLaptop) —
+  **rotaté** car l'ancien hash était commité en public.
 - **Vhosts** :
   - `pass.766c70.com` → vaultwarden **maison** `http://100.64.0.14:8222` avec **fallback auto
     sur azul** `http://100.64.0.13:8222` (`lb_policy first` + health checks `/alive` toutes les 5s)

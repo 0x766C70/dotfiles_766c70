@@ -1,0 +1,9 @@
+# Secrets — jamais de clair dans le dépôt public
+*.age
+/root/secrets/
+caddy/*.Caddyfile
+caddy/tty.766c70.com.conf
+*.key
+.age-key
+# ne jamais commiter le Caddyfile en clair (hash basicauth) :
+!caddy/*.Caddyfile.age
