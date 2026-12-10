@@ -212,3 +212,9 @@ systemctl is-active nftables fail2ban headscale
   depuis le host 192.168.101.1 (Caddy+basicauth), ssh 1337 ouvert (DNAT public host:1339 + tailnet),
   WireGuard UDP 41641, le reste drop+log. `~/.password-store` en 700. Internet: host n'expose que
   80/443/1337/1338/1339 (1339 rate-limité).
+
+## Note IPv6 (2026-11-29)
+Le host a une IPv6 globale (AAAA de *.766c70.com) mais l'infra n'est servie qu'en IPv4
+(DNAT en `ip nat` uniquement). Règle ajoutée dans `nftables.conf` : `reject with tcp reset`
+sur 80/443 en IPv6 depuis ens3 → les clients basculent aussitôt en IPv4 (Happy Eyeballs).
+À retirer si les AAAA sont supprimés côté DNS.
